@@ -154,7 +154,9 @@ def main():
         sys.exit(1)
 
     with open(template_path) as f:
-        template = Template(f.read())
+        # autoescape=True: findings come from scanned (untrusted) repos and
+        # dependency SARIF output, so HTML-escape them to prevent stored XSS.
+        template = Template(f.read(), autoescape=True)
 
     html = template.render(
         generated_at=datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
