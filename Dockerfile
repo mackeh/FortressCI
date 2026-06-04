@@ -3,10 +3,10 @@ FROM ubuntu:24.04
 # Prevent interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG SNYK_VERSION=1.1303.0
-ARG TRIVY_VERSION=v0.69.2
-ARG SYFT_VERSION=v1.42.1
-ARG COSIGN_VERSION=v3.0.5
+ARG SNYK_VERSION=1.1305.1
+ARG TRIVY_VERSION=v0.71.0
+ARG SYFT_VERSION=v1.44.0
+ARG COSIGN_VERSION=v3.0.6
 
 # Pin trusted installer/binary checksums from upstream sources.
 COPY .security/tooling-checksums.env /tmp/fortressci-tooling-checksums.env
