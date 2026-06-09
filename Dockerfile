@@ -3,10 +3,10 @@ FROM ubuntu:24.04
 # Prevent interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive
 
-ARG SNYK_VERSION=1.1303.0
-ARG TRIVY_VERSION=v0.69.2
-ARG SYFT_VERSION=v1.42.1
-ARG COSIGN_VERSION=v3.0.5
+ARG SNYK_VERSION=1.1305.1
+ARG TRIVY_VERSION=v0.71.0
+ARG SYFT_VERSION=v1.45.1
+ARG COSIGN_VERSION=v3.0.6
 
 # Pin trusted installer/binary checksums from upstream sources.
 COPY .security/tooling-checksums.env /tmp/fortressci-tooling-checksums.env
@@ -30,7 +30,7 @@ RUN . /tmp/fortressci-tooling-checksums.env && \
     curl -sSfL "https://raw.githubusercontent.com/trufflesecurity/trufflehog/${TRUFFLEHOG_INSTALL_SCRIPT_COMMIT}/scripts/install.sh" -o /tmp/install-trufflehog.sh && \
     echo "${TRUFFLEHOG_INSTALL_SCRIPT_SHA256}  /tmp/install-trufflehog.sh" | sha256sum -c - && \
     sh /tmp/install-trufflehog.sh -b /usr/local/bin && \
-    python3 -m pip install --no-cache-dir --break-system-packages semgrep checkov jinja2 && \
+    python3 -m pip install --no-cache-dir --break-system-packages semgrep==1.165.0 checkov==3.2.533 jinja2==3.1.6 && \
     npm install -g "snyk@${SNYK_VERSION}" && npm cache clean --force && \
     curl -sSfL "https://raw.githubusercontent.com/aquasecurity/trivy/${TRIVY_INSTALL_SCRIPT_COMMIT}/contrib/install.sh" -o /tmp/install-trivy.sh && \
     echo "${TRIVY_INSTALL_SCRIPT_SHA256}  /tmp/install-trivy.sh" | sha256sum -c - && \
