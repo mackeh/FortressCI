@@ -151,6 +151,15 @@ FortressCI calculates a real-time security grade (A+ to F) based on findings and
 
 Define organisational security policies in `.security/policy.yml`. Policies are enforced during scans and can gate your pipeline.
 
+| Policy | Description | Default |
+|--------|-------------|---------|
+| FCI-POL-001 | GitHub Actions must be SHA-pinned | Enabled |
+| FCI-POL-002 | No container runs as root | Enabled |
+| FCI-POL-003 | No critical CVEs in scan results | Enabled |
+| FCI-POL-004 | Docker base images digest-pinned | Disabled |
+| FCI-POL-005 | No secrets detected in codebase | Enabled |
+| FCI-POL-006 | Security waivers must not be expired | Enabled |
+
 ```bash
 # Run policy enforcement
 ./scripts/fortressci-policy-check.sh .security/policy.yml results/

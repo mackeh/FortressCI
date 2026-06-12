@@ -1,4 +1,5 @@
 #!/bin/bash
+set -euo pipefail
 
 # FortressCI Init Script
 # Sets up FortressCI in a new project by generating tailored configurations.

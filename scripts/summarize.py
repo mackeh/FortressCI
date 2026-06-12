@@ -10,7 +10,10 @@ def load_json(path):
     try:
         with open(path) as f:
             return json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError):
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError as e:
+        print(f"Warning: corrupt JSON in {path}: {e}", file=sys.stderr)
         return {}
 
 

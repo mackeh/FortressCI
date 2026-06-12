@@ -4,8 +4,38 @@
 
 set -euo pipefail
 
-WORKSPACE=${1:-.}
-DRY_RUN=${2:-false}
+print_usage() {
+    cat <<'EOF'
+Usage: auto-fix.sh [options] [workspace]
+
+Automatically applies security fixes for dependency and IaC vulnerabilities.
+
+Options:
+  --dry-run       Show what would be fixed without applying changes
+  -h, --help      Show this help message
+
+Arguments:
+  workspace       Path to the project to fix (default: current directory)
+
+Examples:
+  auto-fix.sh                      # Fix current directory
+  auto-fix.sh --dry-run .          # Preview fixes without applying
+  auto-fix.sh /path/to/project     # Fix a specific project
+EOF
+}
+
+WORKSPACE="."
+DRY_RUN=false
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --dry-run) DRY_RUN=true ;;
+        -h|--help) print_usage; exit 0 ;;
+        -*) echo "Unknown option: $1" >&2; print_usage; exit 1 ;;
+        *) WORKSPACE="$1" ;;
+    esac
+    shift
+done
 
 echo "🛠️ FortressCI Auto-Remediation"
 echo "=============================="

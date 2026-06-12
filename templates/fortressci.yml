@@ -2,11 +2,16 @@
 # Controls scan thresholds, waiver policy, and tool settings.
 
 thresholds:
-  # Pipeline fails if findings at this severity or above exist (after waivers applied)
+  # Pipeline fails if findings at this severity or above exist (after waivers applied).
   # Options: critical | high | medium | low | none
+  #
+  # Examples:
+  #   fail_on: critical + warn_on: high  → block on criticals, warn on highs
+  #   fail_on: high    + warn_on: medium → block on high+critical, warn on mediums
+  #   fail_on: none    + warn_on: high   → never block, warn on high+critical
   fail_on: critical
 
-  # Pipeline warns (non-blocking) at this severity
+  # Pipeline warns (non-blocking) at this severity or above.
   warn_on: high
 
 waivers:

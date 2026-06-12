@@ -6,6 +6,26 @@ The format is based on Keep a Changelog, and the project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-06-12
+
+### Security
+- **Docker**: Scanner image now runs as non-root user (`fortressci`, UID 10001) instead of root.
+- **Waiver CLI**: Fixed shell-to-Python code injection in `expire` and `remove` commands — values are now passed as CLI arguments instead of interpolated into inline Python.
+- **Waiver CLI**: Fixed regex injection in duplicate/removal checks — switched from `grep` to `grep -F` (fixed-string match).
+- **Report generation**: `generate-report.py` and `summarize.py` now distinguish missing files from corrupt JSON, logging warnings for the latter instead of silently returning empty data.
+
+### Added
+- **Policy enforcement**: FCI-POL-002 (no root containers) is now enforced in `fortressci-policy-check.sh` — checks all Dockerfiles for a non-root `USER` directive.
+- **Scanner error tracking**: `run-all.sh` now tracks which scanners failed and prints a summary instead of silently swallowing errors with `|| true`.
+- **Help flags**: Added `--help` / `-h` to `run-all.sh` and `auto-fix.sh`.
+- **Doctor remediation hints**: `fortressci-doctor.sh` now prints install instructions when tools are missing (e.g., "install: pip install semgrep").
+- **Config documentation**: Added threshold combination examples to `.fortressci.yml` and template.
+
+### Changed
+- Added `set -euo pipefail` to `fortressci-init.sh` for safer script execution.
+- Updated AI model reference from deprecated `claude-3-5-sonnet-20240620` to `claude-sonnet-4-6`.
+- `auto-fix.sh` now uses proper flag parsing (`--dry-run`) instead of positional arguments.
+
 ## [2.4.0] - 2026-03-25
 
 ### Changed
