@@ -81,16 +81,42 @@ check_file_exists() {
     fi
 }
 
+install_hint() {
+    local cmd="$1"
+    case "$cmd" in
+        git)         echo "https://git-scm.com/downloads" ;;
+        python3)     echo "apt install python3 / brew install python3" ;;
+        jq)          echo "apt install jq / brew install jq" ;;
+        pre-commit)  echo "pip install pre-commit" ;;
+        docker)      echo "https://docs.docker.com/get-docker/" ;;
+        gh)          echo "https://cli.github.com/" ;;
+        trufflehog)  echo "https://github.com/trufflesecurity/trufflehog#installation" ;;
+        semgrep)     echo "pip install semgrep" ;;
+        snyk)        echo "npm install -g snyk" ;;
+        checkov)     echo "pip install checkov" ;;
+        trivy)       echo "https://aquasecurity.github.io/trivy/latest/getting-started/installation/" ;;
+        syft)        echo "https://github.com/anchore/syft#installation" ;;
+        cosign)      echo "https://docs.sigstore.dev/cosign/system_config/installation/" ;;
+        *)           echo "" ;;
+    esac
+}
+
 check_command() {
     local command_name="$1"
     local required="$2"
     if command -v "$command_name" >/dev/null 2>&1; then
         check_pass "Tool available: ${command_name}"
     else
+        local hint
+        hint=$(install_hint "$command_name")
+        local suffix=""
+        if [ -n "$hint" ]; then
+            suffix=" — install: $hint"
+        fi
         if [ "$required" = "required" ]; then
-            check_fail "Missing required tool: ${command_name}"
+            check_fail "Missing required tool: ${command_name}${suffix}"
         else
-            check_warn "Missing optional tool: ${command_name}"
+            check_warn "Missing optional tool: ${command_name}${suffix}"
         fi
     fi
 }

@@ -67,7 +67,7 @@ There are basic linters and script tests in CI (`actionlint`, `shellcheck`, `yam
 | File | Purpose |
 |------|---------|
 | `scripts/fortressci-init.sh` | Interactive setup wizard CLI (Bash) |
-| `scripts/run-all.sh` | Docker entrypoint — orchestrates all 5 scans sequentially |
+| `scripts/run-all.sh` | Docker entrypoint — orchestrates all scans with error tracking |
 | `scripts/generate-report.py` | Parses SARIF+JSON → HTML report via Jinja2 |
 | `scripts/summarize.py` | Aggregates scan results into summary.json with per-tool severity counts |
 | `scripts/check-thresholds.sh` | Gating script — fails pipeline if findings exceed .fortressci.yml thresholds |
@@ -80,7 +80,7 @@ There are basic linters and script tests in CI (`actionlint`, `shellcheck`, `yam
 | `scripts/generate-badge.py` | Calculates security score (A+-F) and badge URL |
 | `scripts/generate-compliance-report.py` | Maps findings to regulatory frameworks (SOC2, NIST, etc.) |
 | `scripts/changed-files.sh` | Diff-aware PR scanning — detects changed files and categorises by scan type |
-| `scripts/fortressci-policy-check.sh` | Policy enforcement (FCI-POL-001 through FCI-POL-006) |
+| `scripts/fortressci-policy-check.sh` | Policy enforcement (FCI-POL-001 through FCI-POL-007) |
 | `scripts/fortressci-doctor.sh` | Health checks for config, hooks, tools, secrets, and CI setup |
 | `scripts/generate-adoption-roadmap.py` | 30/60/90-day DevSecOps adoption roadmap with maturity scoring |
 | `integrations/mcp-server/` | Model Context Protocol (MCP) server for AI assistants |

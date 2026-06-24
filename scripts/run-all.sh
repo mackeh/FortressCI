@@ -1,24 +1,55 @@
 #!/bin/bash
 set -euo pipefail
+
+if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
+    cat <<'USAGE'
+Usage: run-all.sh [workspace_path]
+
+Runs all FortressCI security scans against the given workspace and writes
+results to /results/ (Docker) or the configured results directory.
+
+Scans: TruffleHog (secrets), Semgrep (SAST), Snyk (SCA), Checkov (IaC),
+       Trivy (container), Syft (SBOM).
+
+Options:
+  workspace_path  Path to the project to scan (default: current directory)
+  -h, --help      Show this help message
+
+Environment:
+  SNYK_TOKEN      Required for Snyk SCA scanning
+  RESULTS_DIR     Override results output directory (default: /results)
+USAGE
+    exit 0
+fi
+
 WORKSPACE="${1:-.}"
-RESULTS_DIR="/results"
+RESULTS_DIR="${RESULTS_DIR:-/results}"
 mkdir -p "$RESULTS_DIR"
+
+SCAN_ERRORS=()
+
+track_scan() {
+    local name="$1" exit_code="$2"
+    if [ "$exit_code" -ne 0 ]; then
+        SCAN_ERRORS+=("$name (exit $exit_code)")
+    fi
+}
 
 echo "🏰 FortressCI Local Scan"
 echo "========================"
 
 echo "🔐 [1/6] Secret scanning (TruffleHog)..."
-trufflehog filesystem "$WORKSPACE" --json > "$RESULTS_DIR/secrets.json" 2>&1 || true
+trufflehog filesystem "$WORKSPACE" --json > "$RESULTS_DIR/secrets.json" 2>&1 || track_scan "TruffleHog" $?
 
 echo "🔍 [2/6] SAST (Semgrep)..."
-semgrep --config auto --sarif -o "$RESULTS_DIR/sast.sarif" "$WORKSPACE" || true
+semgrep --config auto --sarif -o "$RESULTS_DIR/sast.sarif" "$WORKSPACE" || track_scan "Semgrep" $?
 
 echo "📦 [3/6] SCA (Snyk)..."
 # Snyk requires authentication, skip if token not present or handle gracefully
 if [ -z "${SNYK_TOKEN:-}" ]; then
     echo "⚠️ SNYK_TOKEN not found. Skipping Snyk scan."
 else
-    snyk test --json "$WORKSPACE" > "$RESULTS_DIR/sca.json" || true
+    snyk test --json "$WORKSPACE" > "$RESULTS_DIR/sca.json" || track_scan "Snyk" $?
 fi
 
 echo "🏗️ [4/6] IaC (Checkov)..."
@@ -33,14 +64,14 @@ if [ "$has_bicep" -eq 1 ]; then
     echo "Detected Bicep files."
     if checkov --help 2>/dev/null | grep -q -- "--skip-framework"; then
         # Exclude Bicep from baseline IaC scan and run a dedicated Bicep pass.
-        checkov -d "$WORKSPACE" --skip-framework bicep --output-file-path "$RESULTS_DIR" --output sarif || true
-        checkov -d "$WORKSPACE" --framework bicep --quiet --compact --output sarif > "$RESULTS_DIR/bicep.sarif" || true
+        checkov -d "$WORKSPACE" --skip-framework bicep --output-file-path "$RESULTS_DIR" --output sarif || track_scan "Checkov" $?
+        checkov -d "$WORKSPACE" --framework bicep --quiet --compact --output sarif > "$RESULTS_DIR/bicep.sarif" || track_scan "Checkov-Bicep" $?
     else
         echo "⚠️ checkov --skip-framework unavailable; running unified IaC scan."
-        checkov -d "$WORKSPACE" --output-file-path "$RESULTS_DIR" --output sarif || true
+        checkov -d "$WORKSPACE" --output-file-path "$RESULTS_DIR" --output sarif || track_scan "Checkov" $?
     fi
 else
-    checkov -d "$WORKSPACE" --output-file-path "$RESULTS_DIR" --output sarif || true
+    checkov -d "$WORKSPACE" --output-file-path "$RESULTS_DIR" --output sarif || track_scan "Checkov" $?
 fi
 
 echo "🐳 [5/6] Container scan (Trivy)..."
@@ -65,7 +96,15 @@ echo "🛡️ [7/7] OWASP ZAP (Baseline)..."
 echo "Skipping ZAP for static analysis run."
 
 echo ""
-echo "✅ Scan complete. Results in $RESULTS_DIR/"
+if [ ${#SCAN_ERRORS[@]} -gt 0 ]; then
+    echo "⚠️  Scan complete with ${#SCAN_ERRORS[@]} scanner error(s):"
+    for err in "${SCAN_ERRORS[@]}"; do
+        echo "   - $err"
+    done
+    echo "Results (partial) in $RESULTS_DIR/"
+else
+    echo "✅ Scan complete. Results in $RESULTS_DIR/"
+fi
 
 # Generate HTML Report
 if [ -f "/usr/local/bin/generate-report.py" ]; then

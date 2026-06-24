@@ -110,8 +110,8 @@ cmd_add() {
         fi
     fi
 
-    # Check for duplicates
-    if grep -q "id: \"$id\"" "$WAIVERS_FILE" 2>/dev/null; then
+    # Check for duplicates (fixed-string match to prevent regex injection)
+    if grep -Fq "id: \"$id\"" "$WAIVERS_FILE" 2>/dev/null; then
         die "Waiver with id '$id' already exists. Use 'remove' first to replace it."
     fi
 
@@ -258,12 +258,14 @@ cmd_expire() {
     fi
 
     # Create temp file without expired entries
-    python3 -c "
+    # Pass values as CLI arguments to avoid shell-to-Python injection
+    python3 - "$WAIVERS_FILE" "$before" <<'PYEOF' 2>/dev/null || {
 import yaml, sys
 from datetime import datetime
 
-before = datetime.strptime('$before', '%Y-%m-%d').date()
-with open('$WAIVERS_FILE') as f:
+waivers_file = sys.argv[1]
+before = datetime.strptime(sys.argv[2], '%Y-%m-%d').date()
+with open(waivers_file) as f:
     data = yaml.safe_load(f)
 
 if not data or 'waivers' not in data or not data['waivers']:
@@ -276,15 +278,15 @@ data['waivers'] = [
 ]
 removed = original - len(data['waivers'])
 
-with open('$WAIVERS_FILE', 'w') as f:
+with open(waivers_file, 'w') as f:
     f.write('# Security Waivers Configuration\n')
     f.write('# Use this file to document accepted risks or false positives.\n')
     f.write('# All waivers must have an expiry date.\n\n')
     yaml.dump(data, f, default_flow_style=False, sort_keys=False)
 
-print(f'🗑️  Removed {removed} expired waiver(s) (before {before})')
-" 2>/dev/null || {
-        echo "⚠️  Python yaml module not available. $count expired waiver(s) found — remove manually."
+print(f'Removed {removed} expired waiver(s) (before {before})')
+PYEOF
+        echo "Python yaml module not available. $count expired waiver(s) found — remove manually."
         exit 1
     }
 }
@@ -302,25 +304,29 @@ cmd_remove() {
 
     [ -z "$id" ] && die "Missing --id"
 
-    if ! grep -q "id: \"$id\"" "$WAIVERS_FILE" 2>/dev/null; then
+    if ! grep -Fq "id: \"$id\"" "$WAIVERS_FILE" 2>/dev/null; then
         die "Waiver '$id' not found"
     fi
 
-    python3 -c "
-import yaml
-with open('$WAIVERS_FILE') as f:
+    # Pass values as CLI arguments to avoid shell-to-Python injection
+    python3 - "$WAIVERS_FILE" "$id" <<'PYEOF' 2>/dev/null || {
+import yaml, sys
+
+waivers_file = sys.argv[1]
+waiver_id = sys.argv[2]
+with open(waivers_file) as f:
     data = yaml.safe_load(f)
 
-data['waivers'] = [w for w in (data.get('waivers') or []) if w.get('id') != '$id']
+data['waivers'] = [w for w in (data.get('waivers') or []) if w.get('id') != waiver_id]
 
-with open('$WAIVERS_FILE', 'w') as f:
+with open(waivers_file, 'w') as f:
     f.write('# Security Waivers Configuration\n')
     f.write('# Use this file to document accepted risks or false positives.\n')
     f.write('# All waivers must have an expiry date.\n\n')
     yaml.dump(data, f, default_flow_style=False, sort_keys=False)
 
-print('✅ Removed waiver: $id')
-" 2>/dev/null || {
+print(f'Removed waiver: {waiver_id}')
+PYEOF
         die "Python yaml module not available. Remove the waiver manually from $WAIVERS_FILE"
     }
 }

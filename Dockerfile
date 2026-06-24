@@ -64,7 +64,12 @@ COPY templates/ /templates/
 # Set permissions
 RUN chmod +x /usr/local/bin/fortressci-scan /usr/local/bin/check-thresholds.sh /usr/local/bin/fortressci-waiver /usr/local/bin/generate-sbom /usr/local/bin/fortressci-policy-check /usr/local/bin/generate-compliance-report /usr/local/bin/ai-triage /usr/local/bin/generate-badge /usr/local/bin/auto-fix /usr/local/bin/build-attack-graph /usr/local/bin/cross-repo-analyzer /usr/local/bin/fortressci-doctor /usr/local/bin/generate-adoption-roadmap
 
-# Create results directory
-RUN mkdir -p /results
+# Create non-root scanner user and results directory
+RUN groupadd --gid 10001 fortressci \
+    && useradd --uid 10001 --gid fortressci --shell /bin/bash --create-home fortressci \
+    && mkdir -p /results /workspace \
+    && chown fortressci:fortressci /results /workspace
+
+USER fortressci
 
 ENTRYPOINT ["fortressci-scan"]

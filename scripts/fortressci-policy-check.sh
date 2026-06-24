@@ -26,6 +26,11 @@ is_enabled() {
     grep -A 5 "id: $policy_id" "$POLICY_FILE" | grep "enabled: true" > /dev/null
 }
 
+# --- Helper: locate Dockerfiles in workspace ---
+find_dockerfiles() {
+    find "${RESULTS_DIR}/.." -maxdepth 3 -name "Dockerfile*" -not -path "*/.git/*" 2>/dev/null || true
+}
+
 # 1. Action Pinning (FCI-POL-001)
 if is_enabled "FCI-POL-001"; then
     TOTAL_POLICIES=$((TOTAL_POLICIES + 1))
@@ -38,7 +43,31 @@ if is_enabled "FCI-POL-001"; then
     fi
 fi
 
-# 2. Docker Base Pinning (FCI-POL-004)
+# 2. No Root Containers (FCI-POL-002)
+if is_enabled "FCI-POL-002"; then
+    TOTAL_POLICIES=$((TOTAL_POLICIES + 1))
+    echo "🔍 [FCI-POL-002] Checking Dockerfiles for USER directive..."
+    root_violations=0
+    while IFS= read -r dockerfile; do
+        [ -z "$dockerfile" ] && continue
+        # A Dockerfile should have a USER directive (not root/0) after the final FROM
+        if ! grep -qiE "^USER\s+" "$dockerfile" 2>/dev/null; then
+            echo "   ⚠️  No USER directive in $dockerfile — container runs as root"
+            root_violations=$((root_violations + 1))
+        elif grep -iE "^USER\s+" "$dockerfile" | tail -1 | grep -qiE "^USER\s+(root|0)\s*$"; then
+            echo "   ⚠️  Container runs as root in $dockerfile"
+            root_violations=$((root_violations + 1))
+        fi
+    done < <(find_dockerfiles)
+    if [ "$root_violations" -eq 0 ]; then
+        echo "   ✅ Pass"
+    else
+        echo "   ❌ Fail: $root_violations Dockerfile(s) run as root"
+        FAILED=1
+    fi
+fi
+
+# 3. Docker Base Pinning (FCI-POL-004)
 if is_enabled "FCI-POL-004"; then
     TOTAL_POLICIES=$((TOTAL_POLICIES + 1))
     echo "🔍 [FCI-POL-004] Checking Docker base image pinning..."
@@ -50,7 +79,7 @@ if is_enabled "FCI-POL-004"; then
     fi
 fi
 
-# 3. No Critical CVEs (FCI-POL-003)
+# 4. No Critical CVEs (FCI-POL-003)
 if is_enabled "FCI-POL-003"; then
     TOTAL_POLICIES=$((TOTAL_POLICIES + 1))
     echo "🔍 [FCI-POL-003] Checking for critical CVEs..."
@@ -68,14 +97,14 @@ if is_enabled "FCI-POL-003"; then
     fi
 fi
 
-# 4. SBOM Generated (FCI-POL-007 - New)
+# 5. SBOM Generated (FCI-POL-007 - New)
 # (Adding a check for SBOM even if not in policy.yml yet)
 if [ -f "$RESULTS_DIR/sbom-source.spdx.json" ]; then
     echo "🔍 [FCI-POL-007] Checking SBOM generation..."
     echo "   ✅ Pass"
 fi
 
-# 5. No Secrets Detected (FCI-POL-005)
+# 6. No Secrets Detected (FCI-POL-005)
 if is_enabled "FCI-POL-005"; then
     TOTAL_POLICIES=$((TOTAL_POLICIES + 1))
     echo "🔍 [FCI-POL-005] Checking for leaked secrets..."
@@ -93,7 +122,7 @@ if is_enabled "FCI-POL-005"; then
     fi
 fi
 
-# 6. Security Waivers Must Not Be Expired (FCI-POL-006)
+# 7. Security Waivers Must Not Be Expired (FCI-POL-006)
 if is_enabled "FCI-POL-006"; then
     TOTAL_POLICIES=$((TOTAL_POLICIES + 1))
     echo "🔍 [FCI-POL-006] Checking for expired waivers..."
