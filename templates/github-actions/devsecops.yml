@@ -22,19 +22,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: TruffleHog (Diff Mode)
         if: github.event_name == 'push' || github.event_name == 'pull_request'
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@v3.95.6
         with:
           extra_args: --only-verified --fail --no-update
 
       - name: TruffleHog (Baseline Mode)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        uses: trufflesecurity/trufflehog@main
+        uses: trufflesecurity/trufflehog@v3.95.6
         with:
           extra_args: --only-verified --fail --no-update
 
@@ -46,7 +46,7 @@ jobs:
     if: (github.actor != 'dependabot[bot]')
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Semgrep Scan
         run: semgrep scan --config auto --sarif --output semgrep.sarif
@@ -56,7 +56,7 @@ jobs:
         run: semgrep scan --config auto --error --severity ERROR --severity CRITICAL
 
       - name: Upload SARIF
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: semgrep.sarif
@@ -74,12 +74,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '16'
+          node-version: '22'
 
       - name: Install dependencies
         run: npm install || true
@@ -93,7 +93,7 @@ jobs:
           args: --severity-threshold=high --sarif-file-output=snyk.sarif
 
       - name: Upload SARIF
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: snyk.sarif
@@ -119,7 +119,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkov Scan
         uses: bridgecrewio/checkov-action@master
@@ -131,7 +131,7 @@ jobs:
           output_file_path: checkov.sarif
 
       - name: Upload SARIF
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: checkov.sarif
@@ -152,7 +152,7 @@ jobs:
       pull-requests: write # Required to post comments
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Infracost
         uses: infracost/actions/setup@v3
@@ -177,14 +177,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build Docker Image
         run: docker build -t my-app:${{ github.sha }} .
 
       # 1. Scan (Trivy)
       - name: Trivy Image Scan (SARIF)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: 'my-app:${{ github.sha }}'
           format: 'sarif'
@@ -193,7 +193,7 @@ jobs:
           vuln-type: 'os,library'
 
       - name: Upload SARIF
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trivy-results.sarif
@@ -207,7 +207,7 @@ jobs:
           sarif_file: trivy-results.sarif
 
       - name: Trivy Gatekeeper
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: 'my-app:${{ github.sha }}'
           exit-code: '1'
@@ -216,7 +216,7 @@ jobs:
 
       # 2. Sign (Cosign) - Only runs if Trivy passes
       - name: Install Cosign
-        uses: sigstore/cosign-installer@main
+        uses: sigstore/cosign-installer@v3
 
       - name: Sign Image
         if: github.event_name != 'pull_request' # Don't sign PR builds typically
@@ -236,14 +236,14 @@ jobs:
           fi
 
       - name: Generate SBOM (SPDX)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: 'my-app:${{ github.sha }}'
           format: 'spdx-json'
           output: 'sbom.spdx.json'
 
       - name: Upload SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: sbom.spdx.json
@@ -254,7 +254,7 @@ jobs:
     needs: [container-build-sign]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Build & Run Container
         run: |
@@ -290,7 +290,7 @@ jobs:
           echo "}" >> deployment-audit.json
 
       - name: Upload Audit Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: deployment-audit
           path: deployment-audit.json
@@ -302,10 +302,10 @@ jobs:
     if: always() && github.event_name == 'pull_request'
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download All Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           merge-multiple: true
 
