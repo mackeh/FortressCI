@@ -78,7 +78,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck yamllint
           curl -sSL -o /tmp/actionlint.tgz \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.4/actionlint_1.7.4_linux_amd64.tar.gz
+            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
           echo "$ACTIONLINT_TARBALL_SHA256  /tmp/actionlint.tgz" | sha256sum -c -
           tar -xzf /tmp/actionlint.tgz -C /tmp
           sudo mv /tmp/actionlint /usr/local/bin/actionlint
